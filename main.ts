@@ -1,17 +1,33 @@
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import * as fs from "node:fs";
+import * as path from "node:path";
 
-const entry =
+const OUTPUT_DIR = "/output";
+const OUTPUT_FILE = path.join(OUTPUT_DIR, "entry.txt");
+const MAX_CHAR_LIMIT = 280;
+
+const umbrellaLine =
   "You let a crosswind invert two of my ribs and still marched me ten blocks in a gale, so the second you left me in the cafe bucket, I went home with a man who takes cabs.";
 
-const MAX_CHARS = 280;
-const charLength = [...entry].length;
-if (!entry.trim() || /[\r\n]/.test(entry) || charLength > MAX_CHARS) {
-  throw new Error(`Invalid umbrella excuse (${charLength} chars)`);
+function assertValidUmbrellaLine(text: string): void {
+  const trimmed = text.trim();
+  const codePoints = Array.from(text).length;
+  if (trimmed.length === 0) {
+    throw new Error("Umbrella excuse must not be empty.");
+  }
+  if (text.includes("\n") || text.includes("\r")) {
+    throw new Error("Umbrella excuse must stay on a single line.");
+  }
+  if (codePoints > MAX_CHAR_LIMIT) {
+    throw new Error(`Umbrella excuse length ${codePoints} exceeds limit ${MAX_CHAR_LIMIT}.`);
+  }
 }
 
-if (typeof process.umask === "function") {
-  process.umask(0o022);
+function writeUmbrellaLine(text: string): void {
+  assertValidUmbrellaLine(text);
+  fs.mkdirSync(OUTPUT_DIR, { recursive: true, mode: 0o755 });
+  fs.writeFileSync(OUTPUT_FILE, text, { encoding: "utf8", mode: 0o644 });
+  fs.chmodSync(OUTPUT_FILE, 0o644);
 }
-mkdirSync("/output", { recursive: true, mode: 0o755 });
-writeFileSync("/output/entry.txt", entry, { encoding: "utf8", mode: 0o644 });
-chmodSync("/output/entry.txt", 0o644);
+
+writeUmbrellaLine(umbrellaLine);
+
